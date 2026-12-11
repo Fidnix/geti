@@ -163,6 +163,8 @@ export function materializeSatoriTree(
       style: {
         width: "100%",
         height: "100%",
+        maxWidth: "100%",
+        maxHeight: "100%",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
@@ -207,9 +209,17 @@ function materializeNode(
 
   // Defaults seguros para evitar errores de Satori y desfases de margen de navegador
   if (!node.isSvg) {
-    if (BLOCK_CONTAINER_TAGS.has(node.tag) && !style.display) {
-      style.display = "flex";
-      style.flexDirection = "column";
+    if (style.boxSizing === undefined) {
+      style.boxSizing = "border-box";
+    }
+    if (BLOCK_CONTAINER_TAGS.has(node.tag)) {
+      if (!style.display) {
+        style.display = "flex";
+        style.flexDirection = "column";
+      }
+      if (style.minWidth === undefined) style.minWidth = 0;
+      if (style.minHeight === undefined) style.minHeight = 0;
+      if (style.maxWidth === undefined) style.maxWidth = "100%";
     }
     if (
       /^(p|h[1-6]|blockquote)$/.test(node.tag) &&

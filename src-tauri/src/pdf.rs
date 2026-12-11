@@ -100,7 +100,7 @@ where
             content.clip_nonzero();
             content.end_path();
 
-            content.transform([scale_x, 0.0, 0.0, scale_y, x_pt, y_pt]);
+            content.transform([label_w_pt, 0.0, 0.0, label_h_pt, x_pt, y_pt]);
             content.x_object(Name(xobj_name.as_bytes()));
             content.restore_state();
 

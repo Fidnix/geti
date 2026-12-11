@@ -93,6 +93,7 @@ export function useBatchGenerator() {
       result.value = exportRes;
     } catch (err) {
       phase.value = "error";
+      console.error(err);
       if (err instanceof BatchValidationError) {
         rowErrors.value = err.errors;
         fatalError.value = err.message;

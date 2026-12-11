@@ -67,6 +67,10 @@ worker.onmessage = (ev: MessageEvent<WorkerResponse>) => {
   }
 };
 
+function toPlain<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 export function renderPreviewInWorker(
   html: string,
   params: DesignParameter[],
@@ -74,15 +78,20 @@ export function renderPreviewInWorker(
 ): Promise<PreviewResult> {
   const id = nextId++;
   return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject });
     const req: WorkerRequest = {
       id,
       type: "preview",
       html,
-      params,
-      pageConfig,
+      params: toPlain(params),
+      pageConfig: toPlain(pageConfig),
     };
-    worker.postMessage(req);
+    pending.set(id, { resolve, reject });
+    try {
+      worker.postMessage(req);
+    } catch (err) {
+      pending.delete(id);
+      reject(err);
+    }
   });
 }
 
@@ -95,15 +104,20 @@ export function generateSvgBatchInWorker(
 ): Promise<string[]> {
   const id = nextId++;
   return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject, onProgress });
     const req: WorkerRequest = {
       id,
       type: "batch",
       html,
-      params,
-      pageConfig,
-      rows,
+      params: toPlain(params),
+      pageConfig: toPlain(pageConfig),
+      rows: toPlain(rows),
     };
-    worker.postMessage(req);
+    pending.set(id, { resolve, reject, onProgress });
+    try {
+      worker.postMessage(req);
+    } catch (err) {
+      pending.delete(id);
+      reject(err);
+    }
   });
 }

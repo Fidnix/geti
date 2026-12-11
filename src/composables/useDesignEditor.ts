@@ -1,9 +1,9 @@
-import { onMounted, onUnmounted, ref, toRaw, watch } from "vue";
-import { onBeforeRouteLeave, useRouter } from "vue-router";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useFieldArray, useForm } from "vee-validate";
 import { useConfirm } from "primevue/useconfirm";
 import { useToast } from "primevue/usetoast";
+import { useFieldArray, useForm } from "vee-validate";
+import { onMounted, onUnmounted, ref, watch } from "vue";
+import { onBeforeRouteLeave, useRouter } from "vue-router";
 import {
   designValidationSchema,
   type DesignFormValues,
@@ -52,6 +52,10 @@ function buildInitialValues(): DesignFormValues {
   };
 }
 
+function clonePlain<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 export function useDesignEditor(designId: number | null) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -90,7 +94,7 @@ export function useDesignEditor(designId: number | null) {
 
   async function runPreview() {
     const seq = ++renderSeq;
-    const raw = structuredClone(toRaw(values));
+    const raw = clonePlain(values);
     const paramsWithIds = raw.parametros.map((p, idx) => ({
       ...p,
       id: idx + 1,
@@ -181,10 +185,7 @@ export function useDesignEditor(designId: number | null) {
         },
         acceptProps: { label: "Cerrar sin guardar", severity: "danger" },
         accept: async () => {
-          resetForm(
-            { values: structuredClone(toRaw(values)) },
-            { force: true },
-          );
+          resetForm({ values: clonePlain(values) }, { force: true });
           await appWindow.destroy();
         },
       });
@@ -223,6 +224,7 @@ export function useDesignEditor(designId: number | null) {
         // Asegura que el snapshot SVG corresponda exactamente al último estado guardado
         await runPreview();
 
+        const cleanValues = clonePlain(formValues);
         const payload = {
           nombre: formValues.nombre.trim(),
           htmlTemplate: formValues.htmlTemplate,
@@ -236,7 +238,7 @@ export function useDesignEditor(designId: number | null) {
             ? await designsRepo.create(payload)
             : await designsRepo.update(designId, payload);
 
-        resetForm({ values: structuredClone(formValues) }, { force: true });
+        resetForm({ values: cleanValues }, { force: true });
         toast.add({
           severity: "success",
           summary: "Diseño guardado",

@@ -17,6 +17,10 @@ const props = defineProps<{
   imposition?: ImpositionPlan;
 }>();
 
+const emit = defineEmits<{
+  "update:pageConfig": [value: PageConfig];
+}>();
+
 const presetOptions: { label: string; value: PagePreset }[] = [
   { label: "A4 (210 × 297 mm)", value: "A4" },
   { label: "Letter (215.9 × 279.4 mm)", value: "LETTER" },
@@ -28,12 +32,20 @@ const orientationOptions: { label: string; value: PageOrientation }[] = [
   { label: "Horizontal", value: "landscape" },
 ];
 
+function patch(partial: Partial<PageConfig>) {
+  emit("update:pageConfig", { ...props.pageConfig, ...partial });
+}
+
 function onPresetChange(preset: PagePreset) {
-  props.pageConfig.paginaPreset = preset;
   if (preset !== "CUSTOM") {
     const dim = PAGE_PRESET_DIMENSIONS[preset];
-    props.pageConfig.paginaAnchoMm = dim.widthMm;
-    props.pageConfig.paginaAltoMm = dim.heightMm;
+    patch({
+      paginaPreset: preset,
+      paginaAnchoMm: dim.widthMm,
+      paginaAltoMm: dim.heightMm,
+    });
+  } else {
+    patch({ paginaPreset: preset });
   }
 }
 </script>
@@ -61,23 +73,25 @@ function onPresetChange(preset: PagePreset) {
         <div class="flex flex-col gap-1">
           <label class="text-xs">Ancho</label>
           <InputNumber
-            v-model="pageConfig.etiquetaAnchoMm"
+            :model-value="pageConfig.etiquetaAnchoMm"
             :min="1"
             :max-fraction-digits="2"
             fluid
             size="small"
             :invalid="!!errors['pageConfig.etiquetaAnchoMm']"
+            @update:model-value="(v) => patch({ etiquetaAnchoMm: v as number })"
           />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs">Alto</label>
           <InputNumber
-            v-model="pageConfig.etiquetaAltoMm"
+            :model-value="pageConfig.etiquetaAltoMm"
             :min="1"
             :max-fraction-digits="2"
             fluid
             size="small"
             :invalid="!!errors['pageConfig.etiquetaAltoMm']"
+            @update:model-value="(v) => patch({ etiquetaAltoMm: v as number })"
           />
         </div>
       </div>
@@ -100,11 +114,12 @@ function onPresetChange(preset: PagePreset) {
         @update:model-value="onPresetChange"
       />
       <Select
-        v-model="pageConfig.paginaOrientacion"
+        :model-value="pageConfig.paginaOrientacion"
         :options="orientationOptions"
         option-label="label"
         option-value="value"
         size="small"
+        @update:model-value="(v) => patch({ paginaOrientacion: v })"
       />
 
       <div
@@ -114,21 +129,23 @@ function onPresetChange(preset: PagePreset) {
         <div class="flex flex-col gap-1">
           <label class="text-xs">Ancho hoja</label>
           <InputNumber
-            v-model="pageConfig.paginaAnchoMm"
+            :model-value="pageConfig.paginaAnchoMm"
             :min="10"
             :max-fraction-digits="2"
             fluid
             size="small"
+            @update:model-value="(v) => patch({ paginaAnchoMm: v as number })"
           />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs">Alto hoja</label>
           <InputNumber
-            v-model="pageConfig.paginaAltoMm"
+            :model-value="pageConfig.paginaAltoMm"
             :min="10"
             :max-fraction-digits="2"
             fluid
             size="small"
+            @update:model-value="(v) => patch({ paginaAltoMm: v as number })"
           />
         </div>
       </div>
@@ -142,41 +159,51 @@ function onPresetChange(preset: PagePreset) {
         <div class="flex flex-col gap-1">
           <label class="text-xs">Superior</label>
           <InputNumber
-            v-model="pageConfig.margenSuperiorMm"
+            :model-value="pageConfig.margenSuperiorMm"
             :min="0"
             :max-fraction-digits="2"
             fluid
             size="small"
+            @update:model-value="
+              (v) => patch({ margenSuperiorMm: v as number })
+            "
           />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs">Inferior</label>
           <InputNumber
-            v-model="pageConfig.margenInferiorMm"
+            :model-value="pageConfig.margenInferiorMm"
             :min="0"
             :max-fraction-digits="2"
             fluid
             size="small"
+            @update:model-value="
+              (v) => patch({ margenInferiorMm: v as number })
+            "
           />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs">Izquierdo</label>
           <InputNumber
-            v-model="pageConfig.margenIzquierdoMm"
+            :model-value="pageConfig.margenIzquierdoMm"
             :min="0"
             :max-fraction-digits="2"
             fluid
             size="small"
+            @update:model-value="
+              (v) => patch({ margenIzquierdoMm: v as number })
+            "
           />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs">Derecho</label>
           <InputNumber
-            v-model="pageConfig.margenDerechoMm"
+            :model-value="pageConfig.margenDerechoMm"
             :min="0"
             :max-fraction-digits="2"
             fluid
             size="small"
+            @update:model-value="(v) => patch({ margenDerechoMm: v as number })"
           />
         </div>
       </div>
@@ -190,28 +217,34 @@ function onPresetChange(preset: PagePreset) {
         <div class="flex flex-col gap-1">
           <label class="text-xs">Horizontal (X)</label>
           <InputNumber
-            v-model="pageConfig.espaciadoXMm"
+            :model-value="pageConfig.espaciadoXMm"
             :min="0"
             :max-fraction-digits="2"
             fluid
             size="small"
+            @update:model-value="(v) => patch({ espaciadoXMm: v as number })"
           />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs">Vertical (Y)</label>
           <InputNumber
-            v-model="pageConfig.espaciadoYMm"
+            :model-value="pageConfig.espaciadoYMm"
             :min="0"
             :max-fraction-digits="2"
             fluid
             size="small"
+            @update:model-value="(v) => patch({ espaciadoYMm: v as number })"
           />
         </div>
       </div>
     </div>
 
     <label class="flex items-center gap-2 text-xs cursor-pointer pt-1">
-      <Checkbox v-model="pageConfig.mostrarGuiasCorte" :binary="true" />
+      <Checkbox
+        :model-value="pageConfig.mostrarGuiasCorte"
+        :binary="true"
+        @update:model-value="(v) => patch({ mostrarGuiasCorte: !!v })"
+      />
       <span>Mostrar guías de corte</span>
     </label>
   </div>

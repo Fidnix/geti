@@ -216,6 +216,10 @@ const ALLOWED_CSS_PROPS = new Set([
   "object-position",
   "transform",
   "transform-origin",
+  "background-image",
+  "background-size",
+  "background-position",
+  "background-repeat",
 ]);
 
 const ALLOWED_DISPLAY_VALUES = new Set([
@@ -226,6 +230,9 @@ const ALLOWED_DISPLAY_VALUES = new Set([
   "inline-flex",
   "none",
 ]);
+
+const DATA_BG_RE =
+  /^url\(\s*['"]?data:image\/(png|jpeg|jpg|svg\+xml);base64,[a-zA-Z0-9+/=]+['"]?\s*\)$/;
 
 export function isAllowedTag(tag: string): boolean {
   return ALLOWED_HTML_TAGS.has(tag) || ALLOWED_SVG_TAGS.has(tag);
@@ -271,13 +278,41 @@ function kebabToCamel(prop: string): string {
   return prop.replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase());
 }
 
+function splitCssDeclarations(rawStyle: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let parenDepth = 0;
+  let quote: "'" | '"' | null = null;
+
+  for (let i = 0; i < rawStyle.length; i++) {
+    const ch = rawStyle[i];
+    if (quote) {
+      if (ch === quote && rawStyle[i - 1] !== "\\") quote = null;
+      current += ch;
+      continue;
+    }
+    if (ch === "'" || ch === '"') quote = ch;
+    else if (ch === "(") parenDepth++;
+    else if (ch === ")" && parenDepth > 0) parenDepth--;
+    else if (ch === ";" && parenDepth === 0) {
+      if (current.trim()) parts.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
 export function parseAndValidateStyle(
   styleRaw: string,
 ): Record<string, string | number> {
   const result: Record<string, string | number> = {};
   if (!styleRaw.trim()) return result;
 
-  for (const decl of styleRaw.split(";")) {
+  for (const decl of splitCssDeclarations(styleRaw)) {
     const trimmed = decl.trim();
     if (!trimmed) continue;
 
@@ -297,9 +332,9 @@ export function parseAndValidateStyle(
     if (!ALLOWED_CSS_PROPS.has(prop)) {
       throw new Error(`Propiedad CSS no permitida: "${prop}".`);
     }
-    if (/url\s*\(/i.test(rawVal)) {
-      throw new Error(`No se permiten URLs externas en CSS ("${prop}").`);
-    }
+    // if (/url\s*\(/i.test(rawVal)) {
+    //   throw new Error(`No se permiten URLs externas en CSS ("${prop}").`);
+    // }
     if (
       prop === "display" &&
       !ALLOWED_DISPLAY_VALUES.has(rawVal.toLowerCase())
@@ -321,6 +356,16 @@ export function parseAndValidateStyle(
       }
       result.fontFamily = cleaned;
       continue;
+    }
+
+    if (prop === "background-image") {
+      if (!DATA_BG_RE.test(rawVal)) {
+        throw new Error(
+          "background-image solo acepta url('data:image/png|jpeg|svg+xml;base64,...')",
+        );
+      }
+      result[kebabToCamel(prop)] = rawVal.replace(/\s+(?=[^']*['"]?\)$)/g, "");
+      continue; // o `return` si estás dentro de una función por propiedad
     }
 
     const normalized = normalizePhysicalUnits(rawVal);

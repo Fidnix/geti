@@ -35,6 +35,7 @@ const {
   diagnostics,
   saveDesign,
   downloadSampleJson,
+  setFieldValue,
 } = useDesignEditor(designId.value);
 </script>
 
@@ -94,6 +95,7 @@ const {
             :page-config="values.pageConfig"
             :errors="errors"
             :imposition="lastValidPreview?.imposition"
+            @update:page-config="(next) => setFieldValue('pageConfig', next)"
           />
         </div>
       </aside>
